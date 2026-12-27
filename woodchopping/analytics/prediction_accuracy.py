@@ -7,7 +7,7 @@ methods perform best.
 """
 
 from datetime import datetime
-from typing import Dict, List
+from typing import Any, Dict, List
 
 import numpy as np
 
@@ -178,7 +178,7 @@ def _calculate_per_method_accuracy(comparisons: List[Dict]) -> List[Dict]:
     Returns:
         List of dicts with method, count, and mae
     """
-    method_stats = {}
+    method_stats: Dict[str, Dict[str, Any]] = {}
 
     for comp in comparisons:
         method = comp.get("method", "Unknown")

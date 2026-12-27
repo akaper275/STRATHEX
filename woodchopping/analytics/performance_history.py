@@ -8,7 +8,7 @@ CRITICAL: Handles missing dates gracefully (only ~55% of results have dates)
 """
 
 from datetime import datetime
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
 
 import numpy as np
 import pandas as pd
@@ -88,7 +88,7 @@ def analyze_performance_history(competitor_name: str, df_results: pd.DataFrame) 
         date_range = None
 
     # Per-event statistics
-    by_event = {}
+    by_event: Dict[Any, Dict[str, Any]] = {}
     for event in comp_results["Event"].unique():
         event_results = comp_results[comp_results["Event"] == event].copy()
 

@@ -13,7 +13,6 @@ import hashlib
 import os
 import tempfile
 from pathlib import Path
-from types import ModuleType
 from typing import Any, Callable
 
 from strathmark.input_limits import read_bounded_file
@@ -24,7 +23,7 @@ from woodchopping.data.workbook_access import load_workbook
 _ROUND_STATE_KEYS = ("actual_results", "finish_order", "status")
 
 
-def _required_sheet_names(excel_io_module: ModuleType) -> set[str]:
+def _required_sheet_names(excel_io_module: Any) -> set[str]:
     paths = excel_io_module.paths
     return {
         str(paths.WOOD_SHEET).strip().lower(),
@@ -33,7 +32,7 @@ def _required_sheet_names(excel_io_module: ModuleType) -> set[str]:
     }
 
 
-def validate_complete_workbook(path: str, excel_io_module: ModuleType) -> None:
+def validate_complete_workbook(path: str, excel_io_module: Any) -> None:
     """Raise when ``path`` is unreadable or lacks any required STRATHEX sheet."""
     workbook = load_workbook(path, read_only=True, data_only=False)
     try:
@@ -120,7 +119,7 @@ def _restore_backup(backup_path: str, target_path: str) -> bool:
 
 def guarded_append_results_to_excel(
     append_function: Callable[..., Any],
-    excel_io_module: ModuleType,
+    excel_io_module: Any,
     *args,
     **kwargs,
 ):

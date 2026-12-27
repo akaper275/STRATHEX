@@ -15,7 +15,6 @@ from woodchopping.data.excel_io import (
     load_results_df,
     load_wood_data,
 )
-from woodchopping.data.preprocessing import engineer_features_for_ml
 from woodchopping.data.validation import validate_results_data
 
 # Live handicap calculations are exposed through ``woodchopping.handicaps``;
@@ -28,5 +27,4 @@ __all__ = [
     "load_wood_data",
     "get_competitor_id_name_mapping",
     "validate_results_data",
-    "engineer_features_for_ml",
 ]

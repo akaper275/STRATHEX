@@ -4,7 +4,7 @@ This module provides tools for judges to track entry fee payments
 for multi-event tournaments.
 """
 
-from typing import Dict
+from typing import Dict, List
 
 
 def view_entry_fee_status(tournament_state: Dict) -> None:
@@ -36,8 +36,8 @@ def view_entry_fee_status(tournament_state: Dict) -> None:
     # Calculate statistics
     total_entries = 0
     paid_entries = 0
-    unpaid_by_competitor = {}
-    unpaid_by_event = {}
+    unpaid_by_competitor: Dict[str, List[str]] = {}
+    unpaid_by_event: Dict[str, List[str]] = {}
 
     for comp in roster:
         comp_name = comp["competitor_name"]

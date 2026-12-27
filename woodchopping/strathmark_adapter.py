@@ -1036,6 +1036,7 @@ def calculate_handicap_results(
     cutoff = resolve_prediction_as_of(prediction_as_of)
     selected_transport = resolve_calculation_transport(transport)
 
+    mark_results: List[Any]
     if selected_transport == "http":
         mark_results = _calculate_over_http(
             competitor_records,

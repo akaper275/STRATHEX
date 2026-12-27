@@ -7,7 +7,7 @@ Provides detailed competitor strength/weakness analysis including:
 - Outlier detection for unusually fast/slow performances
 """
 
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import numpy as np
 import pandas as pd
@@ -199,8 +199,8 @@ def _detect_outliers(comp_results: pd.DataFrame) -> Dict[str, List[Dict]]:
     if std_time < 0.01:
         return {"fast": [], "slow": []}
 
-    fast_outliers = []
-    slow_outliers = []
+    fast_outliers: List[Dict[str, Any]] = []
+    slow_outliers: List[Dict[str, Any]] = []
 
     for idx, row in comp_results.iterrows():
         time_val = row["Time (seconds)"]
@@ -227,7 +227,7 @@ def _detect_outliers(comp_results: pd.DataFrame) -> Dict[str, List[Dict]]:
             slow_outliers.append(outlier_data)
 
     # Sort outliers by z-score magnitude (most extreme first)
-    fast_outliers.sort(key=lambda x: x["z_score"], reverse=True)
-    slow_outliers.sort(key=lambda x: x["z_score"], reverse=True)
+    fast_outliers.sort(key=lambda x: float(x["z_score"]), reverse=True)
+    slow_outliers.sort(key=lambda x: float(x["z_score"]), reverse=True)
 
     return {"fast": fast_outliers, "slow": slow_outliers}
