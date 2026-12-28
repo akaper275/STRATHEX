@@ -232,7 +232,7 @@ ABSOLUTE_MINIMUM_RESULTS = 3  # Hard block - cannot make prediction
 RECOMMENDED_MINIMUM_RESULTS = 10  # Soft warning - lower confidence
 
 
-def get_competitor_result_count(results_df: pd.DataFrame, competitor_name: str, event: str = None) -> int:
+def get_competitor_result_count(results_df: pd.DataFrame, competitor_name: str, event: Optional[str] = None) -> int:
     """
     Count how many historical results a competitor has.
 

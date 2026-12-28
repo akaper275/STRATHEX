@@ -132,7 +132,7 @@ class LocalV3Candidate:
         identity = self._verified_identity()
         version = re.fullmatch(r"([0-9]+)\.([0-9]+)\.([0-9]+)(?:rc([0-9]+))?", identity["package_version"])
         release = tuple(int(value) for value in version.groups()[:3]) if version else ()
-        eligible = bool(version) and (
+        eligible = version is not None and (
             release > (3, 0, 0) or (release == (3, 0, 0) and (version[4] is None or int(version[4]) >= 3))
         )
         if not eligible:

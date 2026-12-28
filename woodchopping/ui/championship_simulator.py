@@ -17,7 +17,7 @@ Key Features:
 import math
 import sys
 from datetime import datetime
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, cast
 
 import numpy as np
 import pandas as pd
@@ -344,7 +344,7 @@ def _generate_championship_predictions(
         results_df = load_results_df()
     predictions = []
     expected_bundle = None
-    groups = {}
+    groups: Dict[Any, Any] = {}
 
     total = len(selected_df)
     print(f"\nGenerating predictions for {total} competitors...")
@@ -713,8 +713,8 @@ def _compute_peak_windows(
     peak_names: set,
     window_months: int = 24,
     min_results: int = 4,
-) -> Dict[str, Dict]:
-    windows = {}
+) -> Dict[str, Dict[str, Any]]:
+    windows: Dict[str, Dict[str, Any]] = {}
     if results_df is None or results_df.empty or "date" not in results_df.columns:
         for name in peak_names:
             windows[name] = {"status": "no_data", "reason": "no dated results available"}
@@ -731,9 +731,9 @@ def _compute_peak_windows(
 
         historical, data_source, _ = get_competitor_historical_times_normalized(
             competitor_name=name,
-            species=species,
-            diameter=diameter,
-            event_code=event_code,
+            species=cast(str, species),
+            diameter=cast(float, diameter),
+            event_code=cast(str, event_code),
             results_df=results_df,
             return_weights=True,
         )
@@ -820,13 +820,15 @@ def _display_peak_windows(peak_windows: Dict[str, Dict], peak_names: set, option
             continue
 
         status = info.get("status")
+        start_dt = info.get("start_date")
+        end_dt = info.get("end_date")
         if status == "peak":
-            start = info.get("start_date").strftime("%Y-%m-%d")
-            end = info.get("end_date").strftime("%Y-%m-%d")
+            start = start_dt.strftime("%Y-%m-%d") if start_dt is not None else "?"
+            end = end_dt.strftime("%Y-%m-%d") if end_dt is not None else "?"
             print(f"{name:24s} {start} to {end} | n={info.get('samples')} | avg {info.get('mean_time'):.2f}s")
         elif status == "fallback":
-            start = info.get("start_date").strftime("%Y-%m-%d") if info.get("start_date") else "?"
-            end = info.get("end_date").strftime("%Y-%m-%d") if info.get("end_date") else "?"
+            start = start_dt.strftime("%Y-%m-%d") if start_dt is not None else "?"
+            end = end_dt.strftime("%Y-%m-%d") if end_dt is not None else "?"
             print(f"{name:24s} Fallback ({info.get('reason')}) {start} to {end}")
         else:
             print(f"{name:24s} No peak data ({info.get('reason')})")
@@ -860,7 +862,7 @@ def _apply_peak_window(
 
 
 def _select_wood_swap_scenarios(base_wood: Dict[str, Any]) -> List[Dict[str, Any]]:
-    scenarios = []
+    scenarios: List[Dict[str, Any]] = []
     print("\nConfigure wood swap scenarios (press Enter to finish).")
     print("  1) Species swap")
     print("  2) Quality shift (+/-)")
@@ -893,16 +895,16 @@ def _select_wood_swap_scenarios(base_wood: Dict[str, Any]) -> List[Dict[str, Any
         elif choice == "3":
             delta_str = input("Size shift mm (e.g. -10 or 10): ").strip()
             try:
-                delta = float(delta_str)
+                size_delta = float(delta_str)
             except ValueError:
                 print("Invalid size shift.")
                 continue
-            if abs(delta) < 0.01:
+            if abs(size_delta) < 0.01:
                 print("Zero shift ignored.")
                 continue
-            scenarios.append({"label": f"Size shift {delta:+.0f}mm", "size_delta": delta})
+            scenarios.append({"label": f"Size shift {size_delta:+.0f}mm", "size_delta": size_delta})
         elif choice == "4":
-            species = input("Species code (Enter to keep): ").strip() or None
+            custom_species = input("Species code (Enter to keep): ").strip() or None
             size_str = input("Size mm (Enter to keep): ").strip()
             quality_str = input("Quality 1-10 (Enter to keep): ").strip()
             size_val = None
@@ -920,7 +922,7 @@ def _select_wood_swap_scenarios(base_wood: Dict[str, Any]) -> List[Dict[str, Any
             scenarios.append(
                 {
                     "label": "Custom override",
-                    "species": species,
+                    "species": custom_species,
                     "size_override": size_val,
                     "quality_override": qual_val,
                 }
@@ -1156,7 +1158,7 @@ def _select_sim_options(predictions: List[Dict]) -> Dict[str, Any]:
         except ValueError:
             print("Invalid selection. No options selected.")
 
-    options = {key: False for key, _ in options_list}
+    options: Dict[str, Any] = {key: False for key, _ in options_list}
     for idx in selected:
         key = options_list[idx - 1][0]
         options[key] = True
@@ -1764,10 +1766,12 @@ def _display_bracket_projection(analysis: Dict, predictions: List[Dict]):
                 print(f"  {name_b} gets a bye")
                 winner = name_b
                 win_prob = 1.0
-            else:
+            elif name_a and name_b:
                 win_prob = _win_probability_from_stats(name_a, name_b, stats)
                 winner = name_a if win_prob >= 0.5 else name_b
                 print(f"  {name_a} vs {name_b} -> {winner} ({win_prob * 100:5.1f}% win)")
+            else:
+                continue
 
             next_round.append(winner)
 
@@ -1782,7 +1786,7 @@ def _display_bracket_projection(analysis: Dict, predictions: List[Dict]):
     print("\n" + "=" * 70)
 
 
-def _configure_competitor_woods(selected_df, base_wood: Dict) -> Dict[str, Dict]:
+def _configure_competitor_woods(selected_df, base_wood: Dict) -> Optional[Dict[str, Dict]]:
     """
     Configure per-competitor wood settings with bulk edit + overrides.
 

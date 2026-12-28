@@ -9,7 +9,7 @@ This module handles handicap viewing and results operations including:
 
 import re
 from datetime import datetime, timezone
-from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
+from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple, cast
 
 import pandas as pd
 
@@ -237,18 +237,21 @@ def build_engine_router(*, v3_adapter: Any = None):
     from woodchopping.engine_selection import EngineRouter
 
     def v2_adapter(**request: Any) -> List[Dict[str, Any]]:
-        return calculate_ai_enhanced_handicaps(
-            request["competitors_df"],
-            request["wood_species"],
-            request["wood_diameter"],
-            request["wood_quality"],
-            request["event_code"],
-            request["results_df"],
-            **{
-                key: request[key]
-                for key in ("progress_callback", "prediction_as_of", "include_store_history")
-                if key in request
-            },
+        return cast(
+            List[Dict[str, Any]],
+            calculate_ai_enhanced_handicaps(
+                request["competitors_df"],
+                request["wood_species"],
+                request["wood_diameter"],
+                request["wood_quality"],
+                request["event_code"],
+                request["results_df"],
+                **{
+                    key: request[key]
+                    for key in ("progress_callback", "prediction_as_of", "include_store_history")
+                    if key in request
+                },
+            ),
         )
 
     return EngineRouter(v2_adapter=v2_adapter, v3_adapter=v3_adapter)

@@ -20,7 +20,7 @@ dependencies = [
     # License compatibility: STRATHEX is MIT and Apache 2.0 is a compatible permissive license.
     # The security release retains V2 numerics and its 2.0.0 API contract.
     # Keep the reviewed immutable source exercised by direct/HTTP parity tests.
-    "strathmark @ git+https://github.com/akaper275/STRATHMARK.git@c382b3f4e719a8621a373e3fa2ec2400bdb9ecd4",
+    "strathmark @ git+https://github.com/akaper275/STRATHMARK.git@ada66067e681fe480f27bc04a8b681b6d3c71d0d",
 ]
 
 [project.scripts]
@@ -34,6 +34,7 @@ dev = [
     "pytest",
     "pytest-cov",
     "ruff==0.16.5",
+    "mypy==1.20.2",
 ]
 api-test = [
     # Exact versions exercised by the direct/HTTP parity gate. STRATHMARK itself
@@ -97,3 +98,24 @@ ignore = ["E501"]
 # Test scripts and benchmark scripts frequently manipulate sys.path before
 # importing project modules — E402 is expected.
 "tests/**/*.py" = ["E402", "F401", "F841"]
+
+[tool.mypy]
+python_version = "3.13"
+ignore_missing_imports = true
+show_error_codes = true
+warn_redundant_casts = true
+disable_error_code = ["import-untyped"]
+files = [
+    "woodchopping/__init__.py",
+    "woodchopping/engine_selection.py",
+    "woodchopping/strathmark_adapter.py",
+    "woodchopping/strathmark_v3_client.py",
+    "woodchopping/strathmark_v3_linux.py",
+    "woodchopping/strathmark_v3_local.py",
+    "woodchopping/v3_authority_store.py",
+    "woodchopping/runtime_execution.py",
+    "woodchopping/prediction_context.py",
+    "woodchopping/handicaps",
+    "woodchopping/data",
+    "woodchopping/simulation",
+]

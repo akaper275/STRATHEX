@@ -9,7 +9,7 @@ prediction engines.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -320,7 +320,7 @@ def get_competitor_historical_times_normalized(
     return_weights: bool = False,
     reference_date: Optional[datetime] = None,
     wood_df: Optional[pd.DataFrame] = None,
-) -> Tuple[List, str, Dict[str, float]]:
+) -> Tuple[List, str, Dict[str, Any]]:
     """Return competitor historical times normalized to target species/diameter."""
     if results_df is None or results_df.empty:
         return (
@@ -351,8 +351,8 @@ def get_competitor_historical_times_normalized(
             matches = pd.concat([matches, any_species]).drop_duplicates()
             data_source = "mixed species (normalized)"
 
-    data = []
-    meta = {"scaled": False, "max_diameter_diff": 0.0, "species_normalized": False}
+    data: List[Any] = []
+    meta: Dict[str, Any] = {"scaled": False, "max_diameter_diff": 0.0, "species_normalized": False}
 
     for _, row in matches.iterrows():
         time_val = row.get("raw_time")

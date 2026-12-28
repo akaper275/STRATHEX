@@ -225,7 +225,7 @@ def _validate_mapping(value: Any, label: str, value_validator: Callable[[Any], b
 
 
 def _is_positive_integer(value: Any) -> bool:
-    return isinstance(value, (int, np.integer)) and not isinstance(value, bool) and value > 0
+    return bool(isinstance(value, (int, np.integer)) and not isinstance(value, bool) and value > 0)
 
 
 def _is_numeric_time(value: Any) -> bool:

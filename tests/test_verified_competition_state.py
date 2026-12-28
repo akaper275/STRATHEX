@@ -26,7 +26,7 @@ def selected_state(tmp_path, monkeypatch):
         reason_code="known_baseline",
         mode="production",
         contract_identity="strathmark-v2/2.0.0",
-        source_identity="strathmark:c382b3f4e719a8621a373e3fa2ec2400bdb9ecd4",
+        source_identity="strathmark:ada66067e681fe480f27bc04a8b681b6d3c71d0d",
     )
     rows = [{"name": "Alice", "mark": 3, "predicted_time": 20.0}, {"name": "Bob", "mark": 15, "predicted_time": 8.0}]
     event = {

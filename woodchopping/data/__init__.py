@@ -15,12 +15,6 @@ from woodchopping.data.excel_io import (
     save_time_to_results,
 )
 from woodchopping.data.history_normalization import get_competitor_historical_times_normalized
-from woodchopping.data.preprocessing import (
-    calculate_adaptive_half_lives,
-    engineer_features_for_ml,
-    fit_wood_hardness_index,
-    load_and_clean_results,
-)
 from woodchopping.data.validation import (
     standardize_results_data,
     validate_heat_data,
@@ -71,10 +65,4 @@ __all__ = [
     "validate_heat_data",
     "standardize_results_data",
     "get_competitor_historical_times_normalized",
-    # Preprocessing
-    "engineer_features_for_ml",
-    # Baseline V2 Preprocessing
-    "load_and_clean_results",
-    "fit_wood_hardness_index",
-    "calculate_adaptive_half_lives",
 ]

@@ -230,7 +230,7 @@ def load_wood_data() -> pd.DataFrame:
 
 
 # Cache for species name lookups to avoid repeated Excel reads
-_species_cache = {}
+_species_cache: Dict[str, str] = {}
 
 
 def get_species_name_from_code(species_code: str) -> str:
@@ -685,7 +685,7 @@ def append_results_to_excel(
             print("Press Enter to skip a competitor")
         print("Type 'edit' after entry to adjust a time by name")
         print("")
-        times_local = {}
+        times_local: Dict[str, float] = {}
         for name in competitors_list:
             while True:
                 s = input(f"  Cutting time for {name}: ").strip()

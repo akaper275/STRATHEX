@@ -25,8 +25,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 
-V2_SOURCE_COMMIT = "c382b3f4e719a8621a373e3fa2ec2400bdb9ecd4"
-V2_SOURCE_DIGEST = "81d474f831438a63064d1e3562fedfff76642225fdc67bcbbbf8f2c7bd9ca445"
+V2_SOURCE_COMMIT = "ada66067e681fe480f27bc04a8b681b6d3c71d0d"
+V2_SOURCE_DIGEST = "4fcf1c56ced6a521b6026c4a14518c6d1e09adb53475d1fea0008fba5761246f"
 # Paired helper bytes are authenticated by this independently acquired bootstrap.
 RECOVERY_HELPER_SHA256 = "953e34cc6323044dca016c6f6b0dd9052ee460fa8eb2c5f19647395742d26d0b"
 

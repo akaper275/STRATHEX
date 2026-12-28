@@ -10,11 +10,12 @@ This module handles multi-event tournament operations including:
 - Multi-event state persistence
 """
 
+import functools
 import hashlib
 import itertools
 import re
 from datetime import datetime, timezone
-from typing import Any, Callable, Dict, Mapping, Optional, Tuple
+from typing import Any, Callable, Dict, Mapping, Optional, Tuple, cast
 
 import pandas as pd
 
@@ -60,7 +61,7 @@ _READINESS_LABELS = {
 }
 _SELECTION_REASON = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 _V2_CONTRACT_IDENTITY = "strathmark-v2/2.0.0"
-_V2_SOURCE_IDENTITY = "strathmark:c382b3f4e719a8621a373e3fa2ec2400bdb9ecd4"
+_V2_SOURCE_IDENTITY = "strathmark:ada66067e681fe480f27bc04a8b681b6d3c71d0d"
 
 
 def configure_prediction_authority_store(authority_store: Any) -> None:
@@ -119,7 +120,7 @@ def _validated_v3_readiness(readiness: Mapping[str, Any]) -> tuple[str, str, str
             raise ValueError("Linux competition readiness identity differs")
         trust = readiness.get("pre_field_signer_trust")
         validate_local_trust(trust)
-        return "local", LINUX_CONTRACT_DIGEST, source, dict(trust)
+        return "local", LINUX_CONTRACT_DIGEST, source, dict(cast(Mapping[str, str], trust))
     if status == "numeric_preview_ready":
         from woodchopping.strathmark_v3_local import LOCAL_V3_CONTRACT_DIGEST, LOCAL_V3_PROTOCOL
 
@@ -683,7 +684,7 @@ def _recover_pending_v3_issue_acknowledgments(
     for pending_key in sorted(tuple(pending)):
         payload = pending[pending_key]
         response = execute_with_v3_recovery(
-            lambda payload=payload: v3_adapter.acknowledge_issue(context, payload),
+            functools.partial(v3_adapter.acknowledge_issue, context, payload),
             root_state=root_state,
             authority_store=authority_store,
             v3_adapter=v3_adapter,
@@ -810,50 +811,49 @@ def record_and_settle_v3_round(
         return False
     if not getattr(v3_adapter, "requires_explicit_issue", False):
         raise RuntimeError("Official V3 results require an explicit-issue competition adapter")
-    if getattr(v3_adapter, "requires_explicit_issue", False):
-        rows = list(_v3_receipt_rows(round_object.get("handicap_results", [])))
-        if not rows or any(not root_state.get("v3_issue_batches", {}).get(row["receipt_id"]) for row in rows):
-            print("\n[BLOCKED] Review and issue this field before recording results.")
-            return False
-        from woodchopping.ui.handicap_ui import build_prediction_execution_context
-        from woodchopping.ui.linux_results import collect_results, export_results
+    rows = list(_v3_receipt_rows(round_object.get("handicap_results", [])))
+    if not rows or any(not root_state.get("v3_issue_batches", {}).get(row["receipt_id"]) for row in rows):
+        print("\n[BLOCKED] Review and issue this field before recording results.")
+        return False
+    from woodchopping.ui.handicap_ui import build_prediction_execution_context
+    from woodchopping.ui.linux_results import collect_results, export_results
 
-        context = build_prediction_execution_context(root_state, authority_store)
-        v3_adapter.validate_mark_rows(context, rows)
-        retained = v3_adapter.recover_result_request(
-            context, rows[0]["receipt_id"], int(round_object.get("result_source_revision", 1))
-        )
-        if retained is not None:
-            by_id = {item["competitor_id"]: item for item in retained["results"]}
-            round_object["official_outcomes"] = {
-                row["local_competitor_id"]: {
-                    key: by_id[row["competitor_id"]][key]
-                    for key in ("status", "raw_time_ms", "penalty_ms", "official_placing")
-                }
-                for row in rows
+    context = build_prediction_execution_context(root_state, authority_store)
+    v3_adapter.validate_mark_rows(context, rows)
+    retained = v3_adapter.recover_result_request(
+        context, rows[0]["receipt_id"], int(round_object.get("result_source_revision", 1))
+    )
+    if retained is not None:
+        by_id = {item["competitor_id"]: item for item in retained["results"]}
+        round_object["official_outcomes"] = {
+            row["local_competitor_id"]: {
+                key: by_id[row["competitor_id"]][key]
+                for key in ("status", "raw_time_ms", "penalty_ms", "official_placing")
             }
-            round_object["v3_pending_settlement_request"] = retained
-            from woodchopping.ui.linux_results import refresh_result_projections
+            for row in rows
+        }
+        round_object["v3_pending_settlement_request"] = retained
+        from woodchopping.ui.linux_results import refresh_result_projections
 
-            refresh_result_projections(round_object)
-        if not collect_results(round_object, input_fn=input if input_fn is None else input_fn):
-            return False
-        if not _settle_v3_recorded_round(
-            root_state,
-            round_object,
-            authority_store=authority_store,
-            v3_adapter=v3_adapter,
-            checkpoint_callback=checkpoint_callback,
-            observed_at_utc=observed_at_utc,
-            input_fn=input_fn,
-        ):
-            return False
-        if checkpoint_callback is None or checkpoint_callback(root_state) is not True:
-            raise RuntimeError("accepted settlement must be checkpointed before workbook export")
-        if not round_object.get("canonical_results_recorded"):
-            export_results(round_object, event, root_state)
-            round_object["canonical_results_recorded"] = True
-        return True
+        refresh_result_projections(round_object)
+    if not collect_results(round_object, input_fn=input if input_fn is None else input_fn):
+        return False
+    if not _settle_v3_recorded_round(
+        root_state,
+        round_object,
+        authority_store=authority_store,
+        v3_adapter=v3_adapter,
+        checkpoint_callback=checkpoint_callback,
+        observed_at_utc=observed_at_utc,
+        input_fn=input_fn,
+    ):
+        return False
+    if checkpoint_callback is None or checkpoint_callback(root_state) is not True:
+        raise RuntimeError("accepted settlement must be checkpointed before workbook export")
+    if not round_object.get("canonical_results_recorded"):
+        export_results(round_object, event, root_state)
+        round_object["canonical_results_recorded"] = True
+    return True
 
 
 def record_and_settle_v3_single_event(
@@ -972,9 +972,9 @@ def _close_completed_v3_scope(
             "deadline_ms": 10_000,
         }
         pending_payloads = [
-            round_object.get("v3_pending_round_close_request")
+            item
             for round_object in local_rounds
-            if round_object.get("v3_pending_round_close_request") is not None
+            if (item := round_object.get("v3_pending_round_close_request")) is not None
         ]
         payload = pending_payloads[0] if pending_payloads else proposed
         if any(item != payload for item in pending_payloads) or payload.get("round_id") != round_id:
@@ -983,7 +983,7 @@ def _close_completed_v3_scope(
         for round_object in local_rounds:
             round_object["v3_pending_round_close_request"] = payload
         response = execute_with_v3_recovery(
-            lambda payload=payload: v3_adapter.close_round(context, payload),
+            functools.partial(v3_adapter.close_round, context, payload),
             root_state=root_state,
             authority_store=authority_store,
             v3_adapter=v3_adapter,
@@ -1094,7 +1094,7 @@ def finalize_completed_competition(
         None,
     )
     if existing is not None:
-        return existing
+        return cast(Dict[str, Any], existing)
     feedback = None
     if prompt_for_feedback:
         ask = input if input_fn is None else input_fn
@@ -1931,10 +1931,10 @@ def calculate_all_event_handicaps(
         dict: Updated tournament_state with handicaps calculated for all events
     """
 
-    print(f"\n{'?' + '?' * 68 + '?'}")
+    print(f"\n{'+' + '=' * 68 + '+'}")
     title = "BATCH HANDICAP CALCULATION".center(68)
-    print(f"{'?'}{title}{'?'}")
-    print(f"{'?' + '?' * 68 + '?'}")
+    print(f"|{title}|")
+    print(f"{'+' + '=' * 68 + '+'}")
 
     if not tournament_state.get("events"):
         print("\n[WARN] No events to calculate handicaps for.")
@@ -2169,10 +2169,10 @@ def analyze_single_event(event: Dict, event_index: int, tournament_state: Dict) 
         display_handicap_calculation_explanation,
     )
 
-    print(f"\n{'?' + '?' * 68 + '?'}")
+    print(f"\n{'+' + '=' * 68 + '+'}")
     title = f"HANDICAP ANALYSIS: {event['event_name']}".center(68)
-    print(f"{'?'}{title}{'?'}")
-    print(f"{'?' + '?' * 68 + '?'}")
+    print(f"|{title}|")
+    print(f"{'+' + '=' * 68 + '+'}")
 
     # Validation: Check handicaps are calculated
     if event["status"] not in ["ready", "scheduled", "in_progress", "completed"]:
@@ -2240,10 +2240,10 @@ def analyze_single_event(event: Dict, event_index: int, tournament_state: Dict) 
     print(f"\n{'=' * 70}")
     run_mc = input("\nRun Monte Carlo fairness simulation? (y/n): ").strip().lower()
     if run_mc == "y":
-        print(f"\n{'?' + '?' * 68 + '?'}")
+        print(f"\n{'+' + '=' * 68 + '+'}")
         title = "MONTE CARLO SIMULATION".center(68)
-        print(f"{'?'}{title}{'?'}")
-        print(f"{'?' + '?' * 68 + '?'}\n")
+        print(f"|{title}|")
+        print(f"{'+' + '=' * 68 + '+'}\n")
 
         simulate_and_assess_handicaps(event["handicap_results_all"])
 
@@ -2251,10 +2251,10 @@ def analyze_single_event(event: Dict, event_index: int, tournament_state: Dict) 
     print(f"\n{'=' * 70}")
     show_ai = input("\nView detailed AI analysis of prediction methods? (y/n): ").strip().lower()
     if show_ai == "y":
-        print(f"\n{'?' + '?' * 68 + '?'}")
+        print(f"\n{'+' + '=' * 68 + '+'}")
         title = "AI PREDICTION ANALYSIS".center(68)
-        print(f"{'?'}{title}{'?'}")
-        print(f"{'?' + '?' * 68 + '?'}\n")
+        print(f"|{title}|")
+        print(f"{'+' + '=' * 68 + '+'}\n")
 
         # Prepare wood selection dict for this event
         wood_selection = {
@@ -2301,10 +2301,10 @@ def view_analyze_all_handicaps(tournament_state: Dict) -> None:
         tournament_state: Multi-event tournament state dict
     """
     while True:
-        print(f"\n{'?' + '?' * 68 + '?'}")
+        print(f"\n{'+' + '=' * 68 + '+'}")
         title = "HANDICAP ANALYSIS - EVENT SELECTION".center(68)
-        print(f"{'?'}{title}{'?'}")
-        print(f"{'?' + '?' * 68 + '?'}")
+        print(f"|{title}|")
+        print(f"{'+' + '=' * 68 + '+'}")
 
         # Validation: Check handicaps are calculated
         not_ready = [
@@ -2377,10 +2377,10 @@ def approve_event_handicaps(tournament_state: Dict) -> None:
     from woodchopping.ui.handicap_ui import judge_approval
 
     while True:
-        print(f"\n{'?' + '?' * 68 + '?'}")
+        print(f"\n{'+' + '=' * 68 + '+'}")
         title = "HANDICAP APPROVAL - EVENT SELECTION".center(68)
-        print(f"{'?'}{title}{'?'}")
-        print(f"{'?' + '?' * 68 + '?'}")
+        print(f"|{title}|")
+        print(f"{'+' + '=' * 68 + '+'}")
 
         # Validation: Check handicaps are calculated
         not_ready = [
@@ -2499,10 +2499,10 @@ def approve_event_handicaps(tournament_state: Dict) -> None:
             continue
 
         # Show approval menu for this event
-        print(f"\n{'?' + '?' * 68 + '?'}")
+        print(f"\n{'+' + '=' * 68 + '+'}")
         title = f"APPROVE: {event['event_name']}".center(68)
-        print(f"{'?'}{title}{'?'}")
-        print(f"{'?' + '?' * 68 + '?'}")
+        print(f"|{title}|")
+        print(f"{'+' + '=' * 68 + '+'}")
 
         if not event["handicap_results_all"]:
             print("\n[WARN] No handicaps calculated for this event.")
@@ -2760,10 +2760,10 @@ def view_wood_count(tournament_state: Dict) -> None:
 
     from woodchopping.data.excel_io import get_species_name_from_code
 
-    print(f"\n{'?' + '?' * 68 + '?'}")
+    print(f"\n{'+' + '=' * 68 + '+'}")
     title = f"WOOD COUNT: {tournament_state.get('tournament_name', 'Unknown')}".center(68)
-    print(f"{'?'}{title}{'?'}")
-    print(f"{'?' + '?' * 68 + '?'}")
+    print(f"|{title}|")
+    print(f"{'+' + '=' * 68 + '+'}")
 
     if not tournament_state.get("events"):
         print("\n[WARN] No events added yet. Use 'Add Event to Tournament' to begin.")
@@ -2777,8 +2777,8 @@ def view_wood_count(tournament_state: Dict) -> None:
     print(f"{'Event':<30s} {'Species':<20s} {'Diameter':<10s} {'Blocks':<10s}")
     print(f"{'-' * 70}")
 
-    species_totals = defaultdict(int)
-    size_species_totals = defaultdict(int)  # Track size/species combinations
+    species_totals: Dict[str, int] = defaultdict(int)
+    size_species_totals: Dict[Tuple[int, str], int] = defaultdict(int)  # Track size/species combinations
     grand_total = 0
 
     for event in tournament_state["events"]:
@@ -2821,9 +2821,9 @@ def view_wood_count(tournament_state: Dict) -> None:
         size_species_totals.items(), key=lambda x: (x[0][0], get_species_name_from_code(x[0][1]))
     )
 
-    for (diameter, species_code), blocks in sorted_size_species:
+    for (block_diameter, species_code), blocks in sorted_size_species:
         species_name = get_species_name_from_code(species_code)
-        size_species_label = f"{diameter}mm {species_name}"
+        size_species_label = f"{block_diameter}mm {species_name}"
         print(f"{size_species_label:<50s} {blocks:<10d}")
 
     print(f"{'-' * 70}")
@@ -2866,10 +2866,10 @@ def view_tournament_schedule(tournament_state: Dict) -> None:
     Args:
         tournament_state: Multi-event tournament state
     """
-    print(f"\n{'?' + '?' * 68 + '?'}")
+    print(f"\n{'+' + '=' * 68 + '+'}")
     title = f"TOURNAMENT SCHEDULE: {tournament_state.get('tournament_name', 'Unknown')}".center(68)
-    print(f"{'?'}{title}{'?'}")
-    print(f"{'?' + '?' * 68 + '?'}")
+    print(f"|{title}|")
+    print(f"{'+' + '=' * 68 + '+'}")
 
     print(f"\nDate: {tournament_state.get('tournament_date', 'Unknown')}")
     print(f"Total events: {tournament_state.get('total_events', 0)}")
@@ -3286,10 +3286,10 @@ def generate_complete_day_schedule(
     Returns:
         dict: Updated tournament_state with heats generated for all events
     """
-    print(f"\n{'?' + '?' * 68 + '?'}")
+    print(f"\n{'+' + '=' * 68 + '+'}")
     title = "GENERATE COMPLETE DAY SCHEDULE".center(68)
-    print(f"{'?'}{title}{'?'}")
-    print(f"{'?' + '?' * 68 + '?'}")
+    print(f"|{title}|")
+    print(f"{'+' + '=' * 68 + '+'}")
 
     # Validation: All events must have handicaps calculated (status='ready')
     not_ready = [e for e in tournament_state.get("events", []) if e["status"] != "ready"]
@@ -3547,10 +3547,10 @@ def view_all_handicaps_summary(tournament_state: Dict) -> None:
     Args:
         tournament_state: Multi-event tournament state
     """
-    print(f"\n{'?' + '?' * 68 + '?'}")
+    print(f"\n{'+' + '=' * 68 + '+'}")
     title = "HANDICAP MARKS - ALL EVENTS".center(68)
-    print(f"{'?'}{title}{'?'}")
-    print(f"{'?' + '?' * 68 + '?'}")
+    print(f"|{title}|")
+    print(f"{'+' + '=' * 68 + '+'}")
 
     if not tournament_state.get("events"):
         print("\n[WARN] No events in tournament.")
@@ -3650,10 +3650,10 @@ def display_event_progress(event_obj: Dict, current_round: Dict) -> None:
         event_obj: Event object
         current_round: Current round object being worked on
     """
-    print(f"\n{'?' + '?' * 68 + '?'}")
+    print(f"\n{'+' + '=' * 68 + '+'}")
     title = f"EVENT {event_obj['event_order']}: {event_obj['event_name']}".center(68)
-    print(f"{'?'}{title}{'?'}")
-    print(f"{'?' + '?' * 68 + '?'}")
+    print(f"|{title}|")
+    print(f"{'+' + '=' * 68 + '+'}")
 
     # Count rounds by type
     heats = [r for r in event_obj["rounds"] if r["round_type"] == "heat"]
@@ -3722,10 +3722,10 @@ def sequential_results_workflow(
     if _reject_unsupported_bracket_events(tournament_state):
         return tournament_state
 
-    print(f"\n{'?' + '?' * 68 + '?'}")
+    print(f"\n{'+' + '=' * 68 + '+'}")
     title = "SEQUENTIAL RESULTS ENTRY".center(68)
-    print(f"{'?'}{title}{'?'}")
-    print(f"{'?' + '?' * 68 + '?'}")
+    print(f"|{title}|")
+    print(f"{'+' + '=' * 68 + '+'}")
 
     # Validation: All events must have heats generated
     not_ready = [
@@ -3745,7 +3745,7 @@ def sequential_results_workflow(
         # Find next incomplete round
         event_idx, event_obj, round_obj = get_next_incomplete_round(tournament_state)
 
-        if event_idx is None:
+        if event_idx is None or event_obj is None or round_obj is None:
             if authority_store is not None:
                 finalize_completed_competition(
                     tournament_state,
@@ -4059,10 +4059,10 @@ def generate_tournament_summary(tournament_state: Dict) -> None:
     Args:
         tournament_state: Multi-event tournament state
     """
-    print(f"\n{'?' + '?' * 68 + '?'}")
+    print(f"\n{'+' + '=' * 68 + '+'}")
     title = "FINAL TOURNAMENT SUMMARY".center(68)
-    print(f"{'?'}{title}{'?'}")
-    print(f"{'?' + '?' * 68 + '?'}")
+    print(f"|{title}|")
+    print(f"{'+' + '=' * 68 + '+'}")
 
     print(f"\nTournament: {tournament_state.get('tournament_name', 'Unknown')}")
     print(f"Date: {tournament_state.get('tournament_date', 'Unknown')}")
