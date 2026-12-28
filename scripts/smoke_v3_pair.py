@@ -111,6 +111,10 @@ def service_worker(args: argparse.Namespace) -> None:
         return original_bootstrap(*positional, **kwargs)
 
     fixture._bootstrap = bootstrap
+    from strathmark.v3.infrastructure.event_authority import enable_unwitnessed_rehearsal
+    from strathmark.v3.infrastructure.integrity import P256EphemeralSigner
+
+    enable_unwitnessed_rehearsal(args.state, signer=P256EphemeralSigner.generate("integrity-key:test-rehearsal"))
     client, credential, store, field, _reactions, _jobs = fixture._runtime(
         args.state, service_source_commit=args.service_source
     )
