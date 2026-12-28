@@ -289,6 +289,7 @@ class V3HttpClient:
             raise TypeError("command_store must be a V3CommandStore")
         self._credential_provider = credential_provider
         self.command_store = command_store
+        self._transport: HttpTransport | requests.Session
         if transport is None:
             session = requests.Session()
             session.trust_env = False

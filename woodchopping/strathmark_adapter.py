@@ -754,7 +754,7 @@ def _calculate_over_http(
     except (requests.RequestException, TypeError, ValueError, AttributeError) as exc:
         raise RuntimeError(f"STRATHMARK API contract check failed: {exc}") from exc
 
-    payload = {
+    payload: Dict[str, Any] = {
         "competitors": [_serialize_competitor(record) for record in competitor_records],
         "wood": {
             "species": str(wood.species),
