@@ -2,10 +2,10 @@
 
 import pandas as pd
 
-from woodchopping.data import load_and_clean_results, load_results_df
+from woodchopping.data import load_results_df, standardize_results_data
 
 # Load full results
-results = load_and_clean_results(load_results_df())
+results, _ = standardize_results_data(load_results_df())
 
 # Load backtesting results
 test = pd.read_csv("baseline_v2_realistic_backtesting.csv")

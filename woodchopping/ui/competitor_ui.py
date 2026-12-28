@@ -134,7 +134,7 @@ def select_all_event_competitors(
     print("  - Press Enter with no input when finished")
     print("=" * 70)
 
-    selected_indices = set()
+    selected_indices: set[int] = set()
     total_competitors = len(comp_df)
 
     while True:
@@ -316,8 +316,8 @@ def select_competitors_for_heat(comp_df: pd.DataFrame) -> Tuple[pd.DataFrame, Li
     print("- Press Enter with no input when finished")
     print("=" * 40)
 
-    selected_indices = []
-    selected_names = []
+    selected_indices: List[int] = []
+    selected_names: List[str] = []
     total_competitors = len(comp_df)
 
     while True:

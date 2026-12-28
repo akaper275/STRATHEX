@@ -12,7 +12,7 @@ from typing import List, Optional
 def display_actionable_error(
     title: str,
     message: str,
-    issues: List[str] = None,
+    issues: Optional[List[str]] = None,
     quick_action: Optional[str] = None,
     quick_action_key: Optional[str] = None,
 ) -> Optional[str]:
@@ -122,7 +122,7 @@ def display_warning(title: str, message: str, confirmation: bool = False) -> boo
         return True
 
 
-def display_success(message: str, details: List[str] = None) -> None:
+def display_success(message: str, details: Optional[List[str]] = None) -> None:
     """Display a success message.
 
     Args:

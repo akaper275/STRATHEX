@@ -16,7 +16,7 @@ import os
 import webbrowser
 from datetime import datetime
 from html import escape
-from typing import Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import pandas as pd
 
@@ -155,7 +155,7 @@ def generate_bracket_with_byes(predictions: Dict) -> List[Dict]:
 
     # Generate Round 1 with byes
     rounds = []
-    round1_matches = []
+    round1_matches: List[Dict[str, Any]] = []
 
     bracket_seeds = list(range(1, bye_info["bracket_size"] + 1))
     pairings = generate_standard_bracket_pairings(bracket_seeds)
@@ -927,7 +927,7 @@ def record_double_elim_match_result(
     return bracket_state
 
 
-def find_match_in_double_elim(bracket_state: Dict, match_id: str) -> Dict:
+def find_match_in_double_elim(bracket_state: Dict, match_id: str) -> Optional[Dict]:
     """Find match in winners, losers, or grand finals bracket."""
     # Check winners bracket
     if "winners_rounds" in bracket_state:
@@ -1605,7 +1605,7 @@ def render_round_section(bracket_state: Dict, round_number: int) -> None:
             current_match = get_current_match(bracket_state)
 
             for match in round_obj["matches"]:
-                is_current = current_match and match["match_id"] == current_match["match_id"]
+                is_current = bool(current_match and match["match_id"] == current_match["match_id"])
                 render_match_box(match, is_current=is_current)
 
             print()

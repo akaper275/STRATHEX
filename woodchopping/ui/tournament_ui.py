@@ -831,7 +831,7 @@ def generate_next_round(
     wood_quality = tournament_state.get("wood_quality")
     event_code = tournament_state.get("event_code")
 
-    if not all([wood_species, wood_diameter, event_code is not None, wood_quality is not None]):
+    if not wood_species or wood_diameter is None or not wood_diameter or event_code is None or wood_quality is None:
         raise RuntimeError("advancing-round handicap calculation requires complete wood and event characteristics")
 
     results_df = load_results_df()

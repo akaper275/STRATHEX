@@ -298,8 +298,7 @@ def _prediction_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, A
         extras = set(raw) - _PREDICTION_FIELDS
         if extras:
             raise ValueError("unsupported prediction field")
-        competitor_id = raw.get("competitor_id")
-        _require_id(competitor_id, {"competitor"}, "competitor")
+        competitor_id = _require_id(raw.get("competitor_id"), {"competitor"}, "competitor")
         if competitor_id in result:
             raise ValueError("prediction competitor IDs must be unique")
         result[competitor_id] = {
@@ -317,8 +316,7 @@ def _outcome_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, dict[str, Any]
         extras = set(raw) - _OUTCOME_FIELDS
         if extras:
             raise ValueError("unsupported outcome field")
-        competitor_id = raw.get("competitor_id")
-        _require_id(competitor_id, {"competitor"}, "competitor")
+        competitor_id = _require_id(raw.get("competitor_id"), {"competitor"}, "competitor")
         if competitor_id in result:
             raise ValueError("outcome competitor IDs must be unique")
         status = raw.get("result_status")
@@ -360,8 +358,7 @@ def _review_summary(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     for raw in _require_rows(rows, "review"):
         if set(raw) - _REVIEW_FIELDS:
             raise ValueError("unsupported review field")
-        field_id = raw.get("field_id")
-        _require_id(field_id, {"field"}, "field")
+        field_id = _require_id(raw.get("field_id"), {"field"}, "field")
         if field_id in seen:
             raise ValueError("review field IDs must be unique")
         seen.add(field_id)
@@ -427,11 +424,12 @@ def _require_rows(rows: Sequence[Mapping[str, Any]], label: str) -> Sequence[Map
     return rows
 
 
-def _require_id(value: Any, namespaces: set[str], label: str) -> None:
+def _require_id(value: Any, namespaces: set[str], label: str) -> str:
     if not isinstance(value, str) or _ID.fullmatch(value) is None:
         raise ValueError(f"{label} identity must be a pseudonymous namespaced ID")
     if value.split(":", 1)[0] not in namespaces:
         raise ValueError(f"{label} identity must be a pseudonymous namespaced ID")
+    return value
 
 
 def _optional_text(value: str | None, label: str, *, maximum: int) -> str | None:
