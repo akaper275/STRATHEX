@@ -2,8 +2,7 @@
 
 ## Entry point
 
-- `MainProgramV5_2.py` — terminal menus, startup, single-event orchestration, and save/load.
-- `explanation_system_functions.py` — concise operator help for engine selection and live contracts.
+- `strathex_cli.py` — thin CLI entrypoint (`strathex`).
 
 ## Live package
 
@@ -27,6 +26,8 @@ woodchopping/
     state_persistence.py     atomic JSON save and recovery
     tournament_ui.py         heat progression
   engine_selection.py        immutable no-fallback engine router
+  explanations.py            concise operator help for engine selection and live contracts
+  main_program.py            terminal menus, startup, single-event orchestration, and save/load
   prediction_context.py      persisted exclusive evidence cutoff
   strathmark_adapter.py      Python/HTTP v2 boundary and persistence facades
   strathmark_v3_client.py    authenticated V3 lifecycle and receipt validation

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 import pytest
 from openpyxl import Workbook, load_workbook
 
-import config
+import woodchopping.config as config
 from woodchopping.data import excel_io
 from woodchopping.ui import linux_results
 

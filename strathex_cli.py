@@ -133,7 +133,7 @@ def main() -> None:
 
         correct_saved_results(args.correct_v3_results.expanduser().resolve())
         return
-    runpy.run_module("MainProgramV5_2", run_name="__main__")
+    runpy.run_module("woodchopping.main_program", run_name="__main__")
 
 
 if __name__ == "__main__":

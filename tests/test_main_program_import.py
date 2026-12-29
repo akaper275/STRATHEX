@@ -1,4 +1,4 @@
-"""Regression tests ensuring MainProgramV5_2 is safe to import."""
+"""Regression tests ensuring woodchopping.main_program is safe to import."""
 
 from __future__ import annotations
 
@@ -21,12 +21,12 @@ def test_importing_main_program_has_no_interactive_or_io_side_effects(monkeypatc
         lambda *_args, **_kwargs: pytest.fail("import opened PredictionAuthorityStore"),
     )
 
-    sys.modules.pop("MainProgramV5_2", None)
+    sys.modules.pop("woodchopping.main_program", None)
     try:
-        module = importlib.import_module("MainProgramV5_2")
+        module = importlib.import_module("woodchopping.main_program")
         assert callable(module.main)
         assert callable(module._initialize_runtime)
         assert callable(module.single_event_menu)
         assert callable(module.multi_event_tournament_menu)
     finally:
-        sys.modules.pop("MainProgramV5_2", None)
+        sys.modules.pop("woodchopping.main_program", None)

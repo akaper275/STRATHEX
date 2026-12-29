@@ -13,7 +13,7 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple, cast
 
 import pandas as pd
 
-from config import paths, rules, sim_config
+from woodchopping.config import paths, rules, sim_config
 from woodchopping.data import load_results_df
 from woodchopping.data.validation import (
     check_diameter_sample_size,

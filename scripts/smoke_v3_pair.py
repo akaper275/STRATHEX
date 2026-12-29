@@ -32,9 +32,14 @@ def write_json(path: Path, value: object) -> None:
     pending.replace(path)
 
 
-def require_installed(module: object, fixture_root: Path) -> str:
+def require_installed(module: object, fixture_root: Path, *, source_checkout: Path | None = None) -> str:
     path = Path(module.__file__).resolve()
-    if "site-packages" not in path.parts or path.is_relative_to(fixture_root):
+    if path.is_relative_to(fixture_root.resolve()):
+        raise RuntimeError(f"Application loaded from extracted test fixtures: {path}")
+    if source_checkout is not None:
+        if not path.is_relative_to(source_checkout.resolve()):
+            raise RuntimeError(f"Service did not load from the reviewed source checkout: {path}")
+    elif "site-packages" not in path.parts:
         raise RuntimeError(f"Application did not load from an installed distribution: {path}")
     if sys.version_info[:2] != (3, 13):
         raise RuntimeError("V3 rehearsal requires Python 3.13")
@@ -89,11 +94,16 @@ def service_worker(args: argparse.Namespace) -> None:
     import strathmark
     import uvicorn
 
-    installed = require_installed(strathmark, args.fixtures)
-    wheel_digest = verify_wheel_installation("strathmark", args.service_wheel)
-    from importlib.resources import files
+    if args.service_wheel is not None:
+        installed = require_installed(strathmark, args.fixtures)
+        wheel_digest = verify_wheel_installation("strathmark", args.service_wheel)
+        from importlib.resources import files
 
-    lock = files("strathmark.v3.contracts").joinpath("v3-release.lock").read_text("utf-8")
+        lock = files("strathmark.v3.contracts").joinpath("v3-release.lock").read_text("utf-8")
+    else:
+        installed = require_installed(strathmark, args.fixtures, source_checkout=args.service_checkout)
+        wheel_digest = None
+        lock = (args.service_checkout / "requirements/v3-release.lock").read_text("utf-8")
     for line in lock.splitlines():
         if line.strip() and not line.startswith("#"):
             name, expected = line.split("==")
@@ -383,8 +393,9 @@ def main() -> None:
     parser.add_argument("--service-source", required=True)
     parser.add_argument("--service-python", type=Path)
     parser.add_argument("--consumer-python", type=Path)
-    parser.add_argument("--service-wheel", type=Path, required=True)
+    parser.add_argument("--service-wheel", type=Path)
     parser.add_argument("--consumer-wheel", type=Path, required=True)
+    parser.add_argument("--consumer-find-links", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument(
         "--with-local-numerics",
@@ -407,11 +418,12 @@ def main() -> None:
     status = subprocess.check_output(["git", "status", "--porcelain"], cwd=checkout, text=True).strip()
     if head != args.service_source or status:
         raise RuntimeError("Service fixture checkout must be clean at the exact reviewed source")
-    with zipfile.ZipFile(args.service_wheel) as wheel:
-        for entry in wheel.namelist():
-            if entry.startswith("strathmark/") and entry.endswith(".py"):
-                if (checkout / entry).read_bytes() != wheel.read(entry):
-                    raise RuntimeError(f"Service wheel Python source differs from reviewed checkout: {entry}")
+    if args.service_wheel is not None:
+        with zipfile.ZipFile(args.service_wheel) as wheel:
+            for entry in wheel.namelist():
+                if entry.startswith("strathmark/") and entry.endswith(".py"):
+                    if (checkout / entry).read_bytes() != wheel.read(entry):
+                        raise RuntimeError(f"Service wheel Python source differs from reviewed checkout: {entry}")
     archive = subprocess.check_output(["git", "archive", "--format=zip", head, "tests", "benchmarks"], cwd=checkout)
     script = str(Path(__file__).resolve())
     with tempfile.TemporaryDirectory(prefix="strath-installed-v3-pair-") as temporary:
@@ -444,13 +456,22 @@ def main() -> None:
                 setattr(args, f"{name}_python", python)
                 install = [str(python), "-m", "pip", "install", "--disable-pip-version-check"]
                 if name == "consumer":
+                    if args.consumer_find_links is not None:
+                        install.extend(["--find-links", str(args.consumer_find_links.resolve(strict=True))])
                     install.append(f"{args.consumer_wheel.resolve()}[api-test]")
                 else:
-                    install.extend(
-                        [
+                    if args.service_wheel is not None:
+                        service_target = (
                             f"{args.service_wheel.resolve()}[v3-candidate]"
                             if args.with_local_numerics
-                            else str(args.service_wheel.resolve()),
+                            else str(args.service_wheel.resolve())
+                        )
+                        install.append(service_target)
+                    else:
+                        service_target = f"{checkout}[v3-candidate]" if args.with_local_numerics else str(checkout)
+                        install.extend(["-e", service_target])
+                    install.extend(
+                        [
                             "-r",
                             str(checkout / "requirements/v3-release.lock"),
                             "pytest",
@@ -475,17 +496,19 @@ def main() -> None:
         common = [
             "-I",
             script,
+            "--service-checkout",
+            str(checkout),
             "--service-source",
             head,
             "--fixtures",
             str(fixtures),
             "--state",
             str(state),
-            "--service-wheel",
-            str(args.service_wheel.resolve(strict=True)),
             "--consumer-wheel",
             str(args.consumer_wheel.resolve(strict=True)),
         ]
+        if args.service_wheel is not None:
+            common.extend(["--service-wheel", str(args.service_wheel.resolve(strict=True))])
         with (state / "service.log").open("w", encoding="utf-8") as log:
             service = subprocess.Popen(
                 [str(args.service_python.absolute()), *common, "--role", "service"],

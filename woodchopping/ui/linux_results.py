@@ -105,7 +105,7 @@ def export_results(round_object, event, root_state, *, supersedes_settlement_id=
     """Append the signed settlement once, atomically, preserving the prior workbook."""
     from strathmark.private_storage import verify_authority_parent
 
-    from config import paths
+    from woodchopping.config import paths
     from woodchopping.data.excel_io import append_literal_row, detect_results_sheet
 
     path = verify_authority_parent(Path(paths.EXCEL_FILE))

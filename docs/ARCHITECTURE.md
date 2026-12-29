@@ -36,7 +36,7 @@ STRATHMARK imports nothing from STRATHEX. STRATHEX translates DataFrames and ope
 
 | Area | Authority |
 |---|---|
-| `MainProgramV5_2.py` | terminal orchestration and single-event state |
+| `woodchopping/main_program.py` | terminal orchestration and single-event state |
 | `woodchopping/handicaps/calculator.py` | history merge, roster enrichment, fixed cutoff, live field call |
 | `woodchopping/strathmark_adapter.py` | typed boundary, transport selection, v2 metadata mapping, ResultStore and simulation facades |
 | `woodchopping/engine_selection.py` | immutable execution context and no-fallback V2/V3 router |

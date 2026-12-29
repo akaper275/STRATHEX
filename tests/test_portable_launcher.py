@@ -63,4 +63,4 @@ def test_local_interpreter_symlink_preserved_before_app_import(tmp_path, monkeyp
     monkeypatch.setattr(strathex_cli.runpy, "run_module", lambda *args, **kwargs: calls.append((args, kwargs)))
     strathex_cli.main()
     assert strathex_cli.os.environ["STRATHEX_V3_LOCAL_PYTHON"] == str(python)
-    assert calls == [(("MainProgramV5_2",), {"run_name": "__main__"})]
+    assert calls == [(("woodchopping.main_program",), {"run_name": "__main__"})]

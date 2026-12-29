@@ -1,15 +1,10 @@
 """Data validation and cleaning functions for woodchopping competition results."""
 
-import os
-
-# Import config
-import sys
 from typing import List, Optional, Tuple
 
 import pandas as pd
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
-from config import data_req, events
+from woodchopping.config import data_req, events
 
 
 def validate_results_data(results_df: pd.DataFrame) -> Tuple[Optional[pd.DataFrame], List[str]]:

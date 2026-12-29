@@ -52,7 +52,7 @@ def test_id_only_history_loads_all_rows_with_roster_display_names(tmp_path, monk
 def test_finance_before_tournament_handles_create_and_cancel(decision, created):
     # Importing the legacy entry script initializes operator data. Execute its
     # actual menu function without that initialization or any real workbook.
-    path = Path(__file__).resolve().parents[1] / "MainProgramV5_2.py"
+    path = Path(__file__).resolve().parents[1] / "woodchopping" / "main_program.py"
     function = next(
         node
         for node in ast.parse(path.read_text(encoding="utf-8")).body
@@ -177,7 +177,7 @@ def test_wood_quality_rejects_out_of_range_instead_of_changing_it(monkeypatch, c
 
 
 def test_tournament_menu_wood_save_and_return_match_displayed_options():
-    path = Path(__file__).resolve().parents[1] / "MainProgramV5_2.py"
+    path = Path(__file__).resolve().parents[1] / "woodchopping" / "main_program.py"
     function = next(
         node
         for node in ast.parse(path.read_text(encoding="utf-8")).body
@@ -210,3 +210,33 @@ def test_personal_best_watch_uses_canonical_result_columns(monkeypatch, capsys):
     monkeypatch.setattr(data, "load_results_df", lambda: history)
     _display_personal_best_watch([{"name": "Alice", "predicted_time": 30.1}], {"event": "UH"})
     assert "Alice" in capsys.readouterr().out
+
+
+def test_load_wood_data_emits_warning_on_median_imputation(tmp_path, monkeypatch, caplog):
+    import logging
+
+    from woodchopping.data import excel_io
+
+    path = tmp_path / "wood_missing.xlsx"
+    workbook = Workbook()
+    wood = workbook.active
+    wood.title = "wood"
+    wood.append(excel_io.WOOD_HEADERS)
+    wood.append(["Pinus strobus", "Eastern White Pine", "S01", "USA", "NE", 1690, 0.34, 4800, 680, 8600, 1240000])
+    wood.append(["Populus tremuloides", "Aspen", "S02", "USA", "MW", "corrupt", 0.38, 4250, None, 8400, 1180000])
+    workbook.save(path)
+    workbook.close()
+    monkeypatch.setattr(excel_io, "paths", replace(excel_io.paths, EXCEL_FILE=str(path), WOOD_SHEET="wood"))
+
+    with caplog.at_level(logging.WARNING, logger="woodchopping.data.excel_io"):
+        with pytest.warns(UserWarning) as caught:
+            df = excel_io.load_wood_data()
+
+    assert df.loc[df["speciesID"] == "S02", "janka_hard"].iloc[0] == 1690.0
+    assert df.loc[df["speciesID"] == "S02", "shear"].iloc[0] == 680.0
+    warning_messages = [str(w.message) for w in caught]
+    assert any("janka_hard" in msg and "Aspen" in msg and "S02" in msg for msg in warning_messages)
+    assert any("shear" in msg and "Aspen" in msg and "S02" in msg for msg in warning_messages)
+    log_messages = [rec.message for rec in caplog.records]
+    assert any("janka_hard" in msg and "Aspen" in msg and "S02" in msg for msg in log_messages)
+    assert any("shear" in msg and "Aspen" in msg and "S02" in msg for msg in log_messages)

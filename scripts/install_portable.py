@@ -89,8 +89,7 @@ def capture_content_identity(selected):
             if path.is_file():
                 files[str(path)] = sha(path)
         if role == "app":
-            for name in ("strathex_cli.py", "MainProgramV5_2.py"):
-                files[str(site / name)] = sha(site / name)
+            files[str(site / "strathex_cli.py")] = sha(site / "strathex_cli.py")
     for name in ("installation-key.pem", "installation-identity.json"):
         path = Path(selected["runtime_root"]) / name
         files[str(path)] = sha(path)

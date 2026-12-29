@@ -12,7 +12,7 @@ from typing import Final
 
 # Resolve the project root relative to this config file so that
 # woodchopping.xlsx is found correctly regardless of the working directory.
-_BASE_DIR = _Path(__file__).parent
+_BASE_DIR = _Path(__file__).resolve().parent.parent
 
 
 # =============================================================================

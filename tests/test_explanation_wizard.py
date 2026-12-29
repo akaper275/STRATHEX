@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-import explanation_system_functions as explanations
+import woodchopping.explanations as explanations
 
 
 def _answers(*values: str):

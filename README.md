@@ -78,7 +78,7 @@ the [Linux V3 setup guide](docs/V3_LINUX_COMPETITION.md).
 
 ## Security Maintenance (v7.4.6)
 
-The current Linux competition pair is **STRATHEX 7.4.6 + STRATHMARK 3.0.0rc14**
+The current Linux competition pair is **STRATHEX 7.4.6 + STRATHMARK 3.0.0**
 (with the unchanged V2 numerical contract). STRATHEX 7.4.6 blocks rehearsal
 results and schedules from official use, binds recorded results to reviewed
 competitor IDs, checks bounded workbook and JSON inputs before atomic writes,

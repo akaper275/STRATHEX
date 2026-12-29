@@ -6,7 +6,7 @@ Module-level singleton so UI functions can access the ResultStore without
 threading it through every call signature.
 
 Usage:
-    # In MainProgramV5_2.py startup:
+    # In woodchopping/main_program.py startup:
     from woodchopping.data.store_registry import set_store
     from strathmark import ResultStore
     set_store(ResultStore())

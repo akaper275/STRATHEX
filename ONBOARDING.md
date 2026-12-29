@@ -6,7 +6,7 @@ Read the [handicap foundations](https://github.com/akaper275/STRATHMARK/blob/mai
 
 Install Python 3.13, then `python -m pip install -e ".[dev,api-test]"`. Linux and Windows share the same source and command: `strathex --workbook /absolute/path/to/workbook.xlsx --data-dir /absolute/path/to/operator-data`. On Windows, use Windows absolute paths. The workbook must exist and include Competitor, Wood, and Results sheets. Data-directory defaults can be overridden by the explicit STRATHMARK/STRATHEX environment variables documented in the runbook.
 
-The legacy `python MainProgramV5_2.py` entry remains supported. It opens the configured workbook at import time, initializes ResultStore, and starts its interactive loop. Use the new launcher to select paths before those imports. Keep workbook and data backups together.
+The legacy `python -m woodchopping.main_program` entry remains supported. It opens the configured workbook at import time, initializes ResultStore, and starts its interactive loop. Use the new launcher to select paths before those imports. Keep workbook and data backups together.
 
 For tests, use a fresh temporary directory, export `STRATHMARK_TEST_DB=1`, and assign unique `STRATHMARK_DB_PATH`, `STRATHMARK_V3_DB_PATH`, `STRATHEX_PREDICTION_AUTHORITY_DB`, and `STRATHEX_V3_COMMAND_DB` paths. Run pytest with an explicit `--basetemp` and `-p no:cacheprovider`. Existing tests use synthetic data; historical benchmark scripts are excluded from release collection.
 

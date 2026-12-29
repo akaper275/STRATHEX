@@ -268,7 +268,7 @@ def test_deleting_unused_draft_does_not_renumber_ids(monkeypatch):
 @pytest.mark.parametrize("recorded", [False, True])
 def test_single_event_menu_blocks_unapproved_or_recorded_heat_replacement(recorded):
     # Execute only the function: importing MainProgram opens the operator workbook.
-    path = Path(__file__).resolve().parents[1] / "MainProgramV5_2.py"
+    path = Path(__file__).resolve().parents[1] / "woodchopping" / "main_program.py"
     function = next(
         node
         for node in ast.parse(path.read_text(encoding="utf-8")).body

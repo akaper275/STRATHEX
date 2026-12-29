@@ -46,7 +46,7 @@ def test_actor_identifier_is_normalized_for_strathmark():
 
 
 def test_single_event_result_entry_settles_and_finalizes_selected_engine() -> None:
-    source = (Path(__file__).resolve().parents[1] / "MainProgramV5_2.py").read_text(encoding="utf-8")
+    source = (Path(__file__).resolve().parents[1] / "woodchopping" / "main_program.py").read_text(encoding="utf-8")
 
     assert "record_and_settle_v3_single_event(" in source
     assert "finalize_completed_competition(" in source

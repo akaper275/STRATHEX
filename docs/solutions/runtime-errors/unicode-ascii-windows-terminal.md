@@ -41,7 +41,7 @@ The issue has recurred twice: once in V5.2.1 (commit `18292c5`, 2026-01-24, "Reo
 **Two complementary defenses.**
 
 ### 1. Force the Windows console to UTF-8 at startup
-Early in `MainProgramV5_2.py`:
+Early in `woodchopping/main_program.py`:
 
 ```python
 import sys
@@ -58,8 +58,8 @@ This sets the console code page to 65001 (UTF-8) and reconfigures Python's stdou
 ### 2. ASCII-only for functional text, box-drawing only in approved banners
 - **Functional text** — competitor names, results, menu items, errors: plain ASCII only. `ADVANCES`, not `→ ADVANCES 🥇`. `OK`, not `✓`. `ERROR:`, not `❌`.
 - **Box-drawing** (`╔═╗║╚╝`) — allowed only in the approved 70-char banner pattern: total width exactly 70 characters per line (border + 68 chars of internal content). Every banner must use `.center(68)` for centering, never manual spaces. New banners must be reviewed against the approved examples:
-  - [MainProgramV5_2.py single-event menu](../../../MainProgramV5_2.py) (lines 194–205, "HANDICAP CALCULATION SYSTEM")
-  - [MainProgramV5_2.py multi-event menu](../../../MainProgramV5_2.py) (lines 745–753, "TOURNAMENT CONTROL SYSTEM")
+  - [woodchopping/main_program.py single-event menu](../../../woodchopping/main_program.py) (lines 194–205, "HANDICAP CALCULATION SYSTEM")
+  - [woodchopping/main_program.py multi-event menu](../../../woodchopping/main_program.py) (lines 745–753, "TOURNAMENT CONTROL SYSTEM")
 - **Arrows, emojis, checkmarks, medals** — forbidden anywhere in program output
 
 ## Why This Works
@@ -74,7 +74,7 @@ Restricting box-drawing to approved banners with a strict 70-char width means:
 The recurrence pattern in git history (V5.2.1, then V5.2.1 follow-up, then Apr 2026 ruff cleanup) is the tell: **sweeps must be comprehensive, not local.** Every time a session touches UI code, it must grep the entire codebase for new non-ASCII characters, not just fix the ones in the current file.
 
 ## Prevention
-- Keep the `chcp 65001` + stdout reconfigure block at the top of `MainProgramV5_2.py`. Do not remove it for "cleanliness" — it is a defensive runtime fix
+- Keep the `chcp 65001` + stdout reconfigure block at the top of `woodchopping/main_program.py`. Do not remove it for "cleanliness" — it is a defensive runtime fix
 - When adding new UI code, grep for non-ASCII characters before committing: a non-ASCII search over your diff should return either (a) approved banner characters in an approved banner, or (b) nothing
 - New banners get added to the approved-examples list in this document in the same commit, with line numbers. If it isn't approved, it isn't allowed
 - Code review checklist should include: "any new non-ASCII character in output?" and "is it in an approved banner?"
@@ -83,6 +83,6 @@ The recurrence pattern in git history (V5.2.1, then V5.2.1 follow-up, then Apr 2
 - If a banner needs visual distinction that plain ASCII cannot provide, extend the approved banner list rather than introducing new glyphs ad-hoc
 
 ## Related Issues
-- [MainProgramV5_2.py](../../../MainProgramV5_2.py) — the `chcp 65001` + reconfigure block at file top
+- [woodchopping/main_program.py](../../../woodchopping/main_program.py) — the `chcp 65001` + reconfigure block at file top
 - Commits `18292c5`, `4cb372b` — the two V5.2.1 cleanup passes
 - Commit `45accff` — ruff adoption (verify no banners were broken in that pass)

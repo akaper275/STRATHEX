@@ -14,7 +14,7 @@ import pandas as pd
 
 # Import functions from modular woodchopping package
 # Keep explanation system (educational tool)
-import explanation_system_functions as explain
+import woodchopping.explanations as explain
 from woodchopping import __version__ as STRATHEX_VERSION
 from woodchopping.analytics.prediction_accuracy import (
     analyze_prediction_accuracy,
@@ -122,7 +122,7 @@ from woodchopping.ui.workflow_integrity import (
     require_approved_marks,
 )
 
-# Module-level state initialized to empty defaults so importing MainProgramV5_2
+# Module-level state initialized to empty defaults so importing main_program
 # never opens operator files, sleeps, or starts the interactive menu loop.
 comp_df = pd.DataFrame(columns=["competitor_name", "competitor_country"])
 wood_selection = {"species": None, "size_mm": None, "quality": None, "event": None}

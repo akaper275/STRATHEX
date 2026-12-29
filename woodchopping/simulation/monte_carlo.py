@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from config import rules, sim_config
+from woodchopping.config import rules, sim_config
 from woodchopping.strathmark_adapter import (
     get_competitor_variance_seconds,
     run_monte_carlo_simulation_engine,

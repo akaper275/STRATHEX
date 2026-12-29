@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 import pandas as pd
 
-from config import data_req
+from woodchopping.config import data_req
 from woodchopping.data.excel_io import load_wood_data
 from woodchopping.data.validation import standardize_results_data
 

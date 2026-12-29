@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-import explanation_system_functions as explanations
+import woodchopping.explanations as explanations
 from woodchopping.strathmark_v3_client import V3RecoveryRequired
 from woodchopping.ui import multi_event_ui
 from woodchopping.ui.prediction_context import PredictionAuthorityStore, attach_authority_reference

@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pandas as pd
 from openpyxl import Workbook, load_workbook
 
-from config import paths
+from woodchopping.config import paths
 from woodchopping.data import excel_io
 
 

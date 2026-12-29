@@ -19,8 +19,7 @@ dependencies = [
     # STRATHMARK is the handicap calculation engine, released under the Apache License 2.0.
     # License compatibility: STRATHEX is MIT and Apache 2.0 is a compatible permissive license.
     # The security release retains V2 numerics and its 2.0.0 API contract.
-    # Keep the reviewed immutable source exercised by direct/HTTP parity tests.
-    "strathmark @ git+https://github.com/akaper275/STRATHMARK.git@ada66067e681fe480f27bc04a8b681b6d3c71d0d",
+    "strathmark>=3.0.0,<4",
 ]
 
 [project.scripts]
@@ -45,10 +44,6 @@ api-test = [
     "httpx2==2.13.1",
 ]
 
-[tool.hatch.metadata]
-# Required so the strathmark git+https direct reference in dependencies is allowed.
-allow-direct-references = true
-
 [tool.hatch.version]
 path = "woodchopping/__init__.py"
 
@@ -59,9 +54,6 @@ exclude = ["/woodchopping.xlsx", "/woodchopping_clean.xlsx"]
 [tool.hatch.build.targets.wheel]
 only-include = [
     "woodchopping",
-    "config.py",
-    "explanation_system_functions.py",
-    "MainProgramV5_2.py",
     "strathex_cli.py",
 ]
 
@@ -118,4 +110,6 @@ files = [
     "woodchopping/handicaps",
     "woodchopping/data",
     "woodchopping/simulation",
+    "woodchopping/ui/state_persistence.py",
+    "woodchopping/ui/workflow_integrity.py",
 ]

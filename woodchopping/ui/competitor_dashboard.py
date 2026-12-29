@@ -9,12 +9,8 @@ Accessible from Personnel Management menu only.
 """
 
 import os
-import sys
 
 import pandas as pd
-
-# Add parent directory to path for imports
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
 
 from woodchopping.analytics.competitor_profiling import profile_competitor_strengths
 from woodchopping.analytics.performance_history import analyze_performance_history

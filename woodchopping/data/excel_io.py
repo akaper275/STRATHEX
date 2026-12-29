@@ -1,9 +1,8 @@
 """Excel I/O functions for loading and saving woodchopping competition data."""
 
+import logging
 import os
-
-# Import config
-import sys
+import warnings
 from datetime import date, datetime
 from typing import Dict, Optional, Tuple
 
@@ -11,11 +10,11 @@ import pandas as pd
 from openpyxl import Workbook
 from strathmark.input_limits import bounded_workbook
 
+from woodchopping.config import paths
 from woodchopping.data.workbook_access import load_workbook, save_workbook
-
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
-from config import paths
 from woodchopping.prediction_context import ensure_competition_id
+
+logger = logging.getLogger(__name__)
 
 # Canonical, git-tracked seed workbook. Used to restore a missing production
 # workbook with its FULL schema instead of a partial stub.
@@ -215,9 +214,34 @@ def load_wood_data() -> pd.DataFrame:
         for col in numeric_cols:
             if col in df.columns:
                 df[col] = pd.to_numeric(df[col], errors="coerce")
-                if df[col].isna().any():
+                missing_mask = df[col].isna()
+                if missing_mask.any():
                     median_val = df[col].median()
                     if pd.notna(median_val):
+                        affected = []
+                        for idx in df.index[missing_mask]:
+                            sp_name = (
+                                str(df.at[idx, "species"]).strip()
+                                if "species" in df.columns and pd.notna(df.at[idx, "species"])
+                                else ""
+                            )
+                            sp_id = (
+                                str(df.at[idx, "speciesID"]).strip()
+                                if "speciesID" in df.columns and pd.notna(df.at[idx, "speciesID"])
+                                else ""
+                            )
+                            if sp_name and sp_id:
+                                affected.append(f"{sp_name} ({sp_id})")
+                            elif sp_name or sp_id:
+                                affected.append(sp_name or sp_id)
+                            else:
+                                affected.append(f"row {idx}")
+                        warning_msg = (
+                            f"Wood property column '{col}' has missing/corrupt values for "
+                            f"species {', '.join(affected)}; median-imputing {median_val!r}."
+                        )
+                        logger.warning(warning_msg)
+                        warnings.warn(warning_msg, UserWarning, stacklevel=2)
                         df[col] = df[col].fillna(median_val)
 
         if "speciesID" in df.columns:

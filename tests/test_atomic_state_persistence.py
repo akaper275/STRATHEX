@@ -285,7 +285,7 @@ def _function_keywords(source_path: Path, function_name: str) -> set[str]:
 def test_main_authority_store_calls_match_source_ui_wrapper_signatures():
     """Validate Main's keyword calls without importing its interactive loop."""
     repository = Path(__file__).resolve().parents[1]
-    main_tree = ast.parse((repository / "MainProgramV5_2.py").read_text(encoding="utf-8"))
+    main_tree = ast.parse((repository / "woodchopping" / "main_program.py").read_text(encoding="utf-8"))
     persistence_calls = {
         node.func.id
         for node in ast.walk(main_tree)

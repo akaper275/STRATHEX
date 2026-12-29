@@ -422,7 +422,7 @@ def select_prediction_engine_for_scope(
 
         choice = ask("\nSelect prediction engine (1 or 2; no default): ").strip().lower()
         if choice == "h":
-            import explanation_system_functions as explanations
+            import woodchopping.explanations as explanations
 
             explanations.show_prediction_engine_help()
             continue
